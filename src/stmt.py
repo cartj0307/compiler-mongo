@@ -11,11 +11,19 @@ class Visitor(ABC):
         pass
 
     @abstractmethod
+    def visit_if_stmt(self, stmt):
+        pass
+
+    @abstractmethod
     def visit_print_stmt(self, stmt):
         pass
 
     @abstractmethod
     def visit_var_stmt(self, stmt):
+        pass
+
+    @abstractmethod
+    def visit_while_stmt(self, stmt):
         pass
 
 
@@ -41,6 +49,16 @@ class Expression(Stmt):
         return visitor.visit_expression_stmt(self)
 
 
+class If(Stmt):
+    def __init__(self, condition, then_branch, else_branch):
+        self.condition = condition
+        self.then_branch = then_branch
+        self.else_branch = else_branch
+
+    def accept(self, visitor):
+        return visitor.visit_if_stmt(self)
+
+
 class Print(Stmt):
     def __init__(self, expression):
         self.expression = expression
@@ -56,3 +74,12 @@ class Var(Stmt):
 
     def accept(self, visitor):
         return visitor.visit_var_stmt(self)
+
+
+class While(Stmt):
+    def __init__(self, condition, body):
+        self.condition = condition
+        self.body = body
+
+    def accept(self, visitor):
+        return visitor.visit_while_stmt(self)

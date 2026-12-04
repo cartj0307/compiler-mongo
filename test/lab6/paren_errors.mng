@@ -1,0 +1,4 @@
+if true) print 1;
+if (true print 2;
+while false) print 3;
+while (false print 4;

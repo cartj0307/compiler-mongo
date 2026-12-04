@@ -20,6 +20,18 @@ class Interpreter(expr.Visitor, stmt.Visitor):
     def visit_literal_expr(self, expr):
         return expr.value
 
+    def visit_logical_expr(self, expr):
+        left = self.evaluate(expr.left)
+
+        if expr.operator.type == TokenType.OR:
+            if self.is_truthy(left):
+                return left
+        else:
+            if not self.is_truthy(left):
+                return left
+
+        return self.evaluate(expr.right)
+
     def visit_unary_expr(self, expr):
         right = self.evaluate(expr.right)
 
@@ -101,6 +113,13 @@ class Interpreter(expr.Visitor, stmt.Visitor):
         self.evaluate(stmt.expression)
         return None
 
+    def visit_if_stmt(self, stmt):
+        if self.is_truthy(self.evaluate(stmt.condition)):
+            self.execute(stmt.then_branch)
+        elif stmt.else_branch is not None:
+            self.execute(stmt.else_branch)
+        return None
+
     def visit_print_stmt(self, stmt):
         value = self.evaluate(stmt.expression)
         print(self.stringify(value))
@@ -112,6 +131,11 @@ class Interpreter(expr.Visitor, stmt.Visitor):
             value = self.evaluate(stmt.initializer)
 
         self.environment.define(stmt.name.lexeme, value)
+        return None
+
+    def visit_while_stmt(self, stmt):
+        while self.is_truthy(self.evaluate(stmt.condition)):
+            self.execute(stmt.body)
         return None
 
     def visit_assign_expr(self, expr):
