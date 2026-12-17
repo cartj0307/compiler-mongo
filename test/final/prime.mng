@@ -1,0 +1,24 @@
+fun remainder(a, b) {
+  while (a >= b) a = a - b;
+  return a;
+}
+
+fun isPrime(n) {
+  if (!isNumber(n)) return "error: must be a number";
+  if (n < 1 or remainder(n, 1) != 0) return "error: must be a whole number greater than 0";
+  if (n == 1) return "not a prime number";
+
+  for (var d = 2; d * d <= n; d = d + 1) {
+    if (remainder(n, d) == 0) return "not a prime number";
+  }
+
+  return "is a prime number";
+}
+
+print "Enter a number:";
+var n = input();
+while (n != nil) {
+  print isPrime(n);
+  print "Enter a number:";
+  n = input();
+}

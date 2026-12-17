@@ -13,6 +13,9 @@ class AstPrinter(Visitor):
     def visit_binary_expr(self, expr):
         return self.parenthesize(expr.operator.lexeme, expr.left, expr.right)
 
+    def visit_call_expr(self, expr):
+        return self.parenthesize("call", expr.callee, *expr.arguments)
+
     def visit_grouping_expr(self, expr):
         return self.parenthesize("group", expr.expression)
 

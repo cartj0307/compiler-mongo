@@ -1,14 +1,65 @@
+import re
+import time
+
 import expr
 import stmt
 from environment import Environment
 from error_handler import ErrorHandler
+from mongo_callable import MongoCallable
+from mongo_function import MongoFunction
+from mongo_return import MongoReturn
 from runtime_error import RuntimeError
 from token_type import TokenType
 
 
+class Clock(MongoCallable):
+    def arity(self):
+        return 0
+
+    def call(self, interpreter, arguments):
+        return time.time()
+
+    def __str__(self):
+        return "<native fn>"
+
+
+class Input(MongoCallable):
+    def arity(self):
+        return 0
+
+    def call(self, interpreter, arguments):
+        try:
+            text = input().strip()
+        except (EOFError, KeyboardInterrupt):
+            return None
+
+        if re.fullmatch(r"-?[0-9]+(\.[0-9]+)?", text):
+            return float(text)
+        return text
+
+    def __str__(self):
+        return "<native fn>"
+
+
+class IsNumber(MongoCallable):
+    def arity(self):
+        return 1
+
+    def call(self, interpreter, arguments):
+        return isinstance(arguments[0], float)
+
+    def __str__(self):
+        return "<native fn>"
+
+
 class Interpreter(expr.Visitor, stmt.Visitor):
     def __init__(self):
-        self.environment = Environment()
+        self.globals = Environment()
+        self.environment = self.globals
+
+        self.globals.define("clock", Clock())
+        self.globals.define("input", Input())
+        self.globals.define("isNumber", IsNumber())
 
     def interpret(self, statements):
         try:
@@ -113,6 +164,11 @@ class Interpreter(expr.Visitor, stmt.Visitor):
         self.evaluate(stmt.expression)
         return None
 
+    def visit_function_stmt(self, stmt):
+        function = MongoFunction(stmt, self.environment)
+        self.environment.define(stmt.name.lexeme, function)
+        return None
+
     def visit_if_stmt(self, stmt):
         if self.is_truthy(self.evaluate(stmt.condition)):
             self.execute(stmt.then_branch)
@@ -124,6 +180,13 @@ class Interpreter(expr.Visitor, stmt.Visitor):
         value = self.evaluate(stmt.expression)
         print(self.stringify(value))
         return None
+
+    def visit_return_stmt(self, stmt):
+        value = None
+        if stmt.value is not None:
+            value = self.evaluate(stmt.value)
+
+        raise MongoReturn(value)
 
     def visit_var_stmt(self, stmt):
         value = None
@@ -142,6 +205,22 @@ class Interpreter(expr.Visitor, stmt.Visitor):
         value = self.evaluate(expr.value)
         self.environment.assign(expr.name, value)
         return value
+
+    def visit_call_expr(self, expr):
+        callee = self.evaluate(expr.callee)
+
+        arguments = []
+        for argument in expr.arguments:
+            arguments.append(self.evaluate(argument))
+
+        if not isinstance(callee, MongoCallable):
+            raise RuntimeError(expr.paren, "Can only call functions and classes.")
+
+        function = callee
+        if len(arguments) != function.arity():
+            raise RuntimeError(expr.paren, f"Expected {function.arity()} arguments but got {len(arguments)}.")
+
+        return function.call(self, arguments)
 
     def visit_binary_expr(self, expr):
         left = self.evaluate(expr.left)
